@@ -1,0 +1,344 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports & Analytics - Smart Community{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">Service Reports & Performance Analytics</h3>
+            <p class="text-muted mb-0">Quantitative operational data, priority distributions, satisfaction ratings, and staff resolution metrics</p>
+        </div>
+        <div>
+            <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>Print Report
+            </button>
+        </div>
+    </div>
+
+    <!-- KPI Summary Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-primary">
+                <div class="text-muted small">Total Requests Logged</div>
+                <h2 class="fw-bold text-dark mb-0">{{ total_count }}</h2>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-danger">
+                <div class="text-muted small">Urgent Escalations</div>
+                <h2 class="fw-bold text-danger mb-0">{{ urgent_count }}</h2>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-warning">
+                <div class="text-muted small">Resident Satisfaction</div>
+                <h2 class="fw-bold text-warning-emphasis mb-0">{{ avg_rating }} <span class="fs-6 text-muted">/ 5.0</span></h2>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-success">
+                <div class="text-muted small">Successfully Resolved</div>
+                <h2 class="fw-bold text-success mb-0">{{ status_counts.Completed|add:status_counts.Closed }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 1: Priority Donut + Status Pie -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-pie-chart-fill me-2 text-danger"></i>Requests by Priority Level</h5>
+                </div>
+                <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center">
+                    <div style="width: 280px; height: 280px;">
+                        <canvas id="priorityChart"></canvas>
+                    </div>
+                    <div class="mt-3 d-flex flex-wrap justify-content-center gap-3">
+                        <span class="badge bg-danger px-2 py-1">Urgent: {{ priority_data.Urgent }}</span>
+                        <span class="badge bg-warning text-dark px-2 py-1">High: {{ priority_data.High }}</span>
+                        <span class="badge bg-info text-dark px-2 py-1">Medium: {{ priority_data.Medium }}</span>
+                        <span class="badge bg-secondary px-2 py-1">Low: {{ priority_data.Low }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-bar-chart-steps me-2 text-primary"></i>Requests by Status</h5>
+                </div>
+                <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center">
+                    <div style="width: 280px; height: 280px;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                    <div class="mt-3 d-flex flex-wrap justify-content-center gap-2 small">
+                        {% for st, cnt in status_counts.items %}
+                            <span class="border rounded px-2 py-1 bg-light">{{ st }}: <strong>{{ cnt }}</strong></span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2: Categories Bar + Monthly Trend -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-bar-chart-fill me-2 text-info"></i>Requests by Service Category</h5>
+                </div>
+                <div class="card-body p-4">
+                    <canvas id="categoryChart" style="max-height: 280px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-graph-up me-2 text-success"></i>Monthly Request Trend</h5>
+                </div>
+                <div class="card-body p-4">
+                    <canvas id="monthlyChart" style="max-height: 280px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESIDENT SATISFACTION & FEEDBACK ANALYTICS (Section 38) -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-star-fill text-warning me-2"></i>Resident Feedback Distribution
+                    </h5>
+                    <span class="badge bg-warning text-dark">{{ avg_rating }} / 5.0 Avg</span>
+                </div>
+                <div class="card-body p-4">
+                    <div style="height: 220px;">
+                        <canvas id="feedbackChart"></canvas>
+                    </div>
+                    <div class="row g-2 mt-3 pt-3 border-top text-center small">
+                        <div class="col-6">
+                            <span class="text-muted d-block">Completed with Feedback</span>
+                            <span class="fw-bold text-success fs-5">{{ completed_with_feedback }}</span>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block">Completed without Feedback</span>
+                            <span class="fw-bold text-secondary fs-5">{{ completed_without_feedback }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-chat-left-dots-fill text-primary me-2"></i>SMS Notification Performance
+                    </h5>
+                    <a href="{% url 'admin_sms_logs' %}" class="btn btn-sm btn-outline-secondary">View Logs</a>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 text-center mb-3">
+                        <div class="col-4">
+                            <div class="p-3 bg-success-subtle border border-success-subtle rounded-3">
+                                <div class="text-success small fw-bold">SMS Sent</div>
+                                <h3 class="fw-bold text-success mb-0">{{ sms_sent }}</h3>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-warning-subtle border border-warning-subtle rounded-3">
+                                <div class="text-warning-emphasis small fw-bold">Pending</div>
+                                <h3 class="fw-bold text-warning-emphasis mb-0">{{ sms_pending }}</h3>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-danger-subtle border border-danger-subtle rounded-3">
+                                <div class="text-danger small fw-bold">Failed</div>
+                                <h3 class="fw-bold text-danger mb-0">{{ sms_failed }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 bg-light rounded-3 small text-muted">
+                        <i class="bi bi-info-circle me-1 text-primary"></i>
+                        Automated completion SMS is triggered when a technician marks assigned work as <strong>Completed</strong>. Duplicate dispatches are prevented automatically.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Staff Performance & Ratings Table (Section 38) -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-4">
+        <div class="card-header bg-white border-bottom py-3">
+            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Staff Performance & Resolution Metrics</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Staff Member</th>
+                        <th>Specialization</th>
+                        <th>Total Assigned</th>
+                        <th>In Progress</th>
+                        <th>Completed</th>
+                        <th>Feedback Count</th>
+                        <th>Average Rating</th>
+                        <th>Availability</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for staff in staff_members %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-dark">{{ staff.get_full_name|default:staff.username }}</td>
+                        <td><span class="badge bg-secondary-subtle text-secondary-emphasis border">{{ staff.specialization|default:"General" }}</span></td>
+                        <td>{{ staff.assigned_total }}</td>
+                        <td><span class="badge bg-warning text-dark">{{ staff.in_progress_total }}</span></td>
+                        <td><span class="badge bg-success">{{ staff.completed_total }}</span></td>
+                        <td>{{ staff.feedback_received }}</td>
+                        <td>
+                            {% if staff.staff_avg_rating %}
+                                <span class="fw-bold text-warning">? {{ staff.staff_avg_rating|floatformat:1 }}</span> / 5.0
+                            {% else %}
+                                <span class="text-muted small">No ratings</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if staff.get_availability_status == 'Available' %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Available</span>
+                            {% elif staff.get_availability_status == 'Moderate' %}
+                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Moderate</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Busy</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">No staff members configured yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Priority Donut Chart
+    new Chart(document.getElementById('priorityChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Urgent', 'High', 'Medium', 'Low'],
+            datasets: [{
+                data: [{{ priority_data.Urgent }}, {{ priority_data.High }}, {{ priority_data.Medium }}, {{ priority_data.Low }}],
+                backgroundColor: ['#ef4444', '#f59e0b', '#06b6d4', '#64748b'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // 2. Status Pie Chart
+    const statusLabels = {{ status_labels_json|safe }};
+    const statusCounts = {{ status_counts_json|safe }};
+    new Chart(document.getElementById('statusChart'), {
+        type: 'pie',
+        data: {
+            labels: statusLabels,
+            datasets: [{
+                data: statusCounts,
+                backgroundColor: ['#64748b', '#06b6d4', '#3b82f6', '#f59e0b', '#10b981', '#1e293b'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // 3. Category Bar Chart
+    const catLabels = {{ cat_labels_json|safe }};
+    const catCounts = {{ cat_counts_json|safe }};
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: {
+            labels: catLabels,
+            datasets: [{
+                label: 'Service Requests',
+                data: catCounts,
+                backgroundColor: '#3b82f6',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    // 4. Monthly Trend Chart
+    const monthLabels = {{ month_labels_json|safe }};
+    const monthCounts = {{ month_counts_json|safe }};
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'line',
+        data: {
+            labels: monthLabels,
+            datasets: [{
+                label: 'Monthly Volume',
+                data: monthCounts,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    // 5. Feedback Rating Chart (Section 38)
+    const fbLabels = {{ feedback_rating_labels_json|safe }};
+    const fbCounts = {{ feedback_rating_counts_json|safe }};
+    new Chart(document.getElementById('feedbackChart'), {
+        type: 'bar',
+        data: {
+            labels: fbLabels,
+            datasets: [{
+                label: 'Feedback Count',
+                data: fbCounts,
+                backgroundColor: ['#10b981', '#3b82f6', '#06b6d4', '#f59e0b', '#ef4444'],
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+});
+</script>
+{% endblock %}

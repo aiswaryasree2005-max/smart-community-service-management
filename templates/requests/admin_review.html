@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Review & Assign: {{ service_req.request_id }} - Smart Community{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'request_list' %}" class="text-decoration-none">Requests</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'request_detail' service_req.request_id %}" class="text-decoration-none">{{ service_req.request_id }}</a></li>
+                    <li class="breadcrumb-item active">Review & Assign</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold text-dark mb-0">
+                <i class="bi bi-shield-check text-primary me-2"></i>Review & Assign: {{ service_req.request_id }}
+            </h3>
+        </div>
+        <a href="{% url 'request_detail' service_req.request_id %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>View Details
+        </a>
+    </div>
+
+    <!-- Complaint Overview Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 bg-white">
+        <div class="card-body p-4">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="badge bg-light text-dark border">{{ service_req.category.category_name }}</span>
+                        <span class="text-muted small">&bull; Submitted {{ service_req.created_at|date:"d M Y, h:i A" }}</span>
+                    </div>
+                    <h4 class="fw-bold text-dark mb-2">{{ service_req.title }}</h4>
+                    <p class="text-secondary bg-light p-3 rounded-3 mb-0">{{ service_req.description }}</p>
+
+                    {% if service_req.image %}
+                    <div class="mt-3">
+                        <span class="fw-bold small text-muted d-block mb-1">Attached Complaint Photo:</span>
+                        <a href="{{ service_req.image.url }}" target="_blank">
+                            <img src="{{ service_req.image.url }}" alt="Complaint" class="img-thumbnail" style="max-height: 140px;">
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-lg-4 border-start-lg ps-lg-4">
+                    <h6 class="fw-bold text-muted text-uppercase mb-3" style="font-size:0.75rem;">Resident Details</h6>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="avatar-circle bg-primary-subtle text-primary rounded-circle d-inline-flex justify-content-center align-items-center fw-bold" style="width:36px;height:36px;">
+                            {{ service_req.resident.username|slice:":1"|upper }}
+                        </span>
+                        <div>
+                            <div class="fw-bold text-dark">{{ service_req.resident.get_full_name|default:service_req.resident.username }}</div>
+                            <div class="text-muted small">@{{ service_req.resident.username }}</div>
+                        </div>
+                    </div>
+                    <div class="small text-muted mb-1"><i class="bi bi-geo-alt me-1 text-danger"></i>{{ service_req.resident.address|default:"No address" }}</div>
+                    <div class="small text-muted mb-3"><i class="bi bi-telephone me-1 text-primary"></i>{{ service_req.resident.phone|default:"No phone" }}</div>
+
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="text-muted small fw-bold text-uppercase">Resident Reported Priority:</div>
+                        <div class="mt-1">
+                            <span class="badge {{ service_req.reported_priority_badge }} px-3 py-2 fs-6">
+                                {{ service_req.get_reported_priority_display }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review & Staff Assignment Form -->
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="row g-4">
+            <!-- Left: Priority & Status Adjustment -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-3 mb-4 h-100">
+                    <div class="card-header bg-white border-bottom py-3">
+                        <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-sliders me-2 text-primary"></i>Administrative Evaluation</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Admin Priority -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">
+                                Confirm or Change Admin Priority <span class="text-danger">*</span>
+                            </label>
+                            {{ form.admin_priority }}
+                            <div class="form-text">Defaults to the resident's reported priority unless you override it.</div>
+                        </div>
+
+                        <!-- Priority Change Reason -->
+                        <div class="mb-4" id="reasonGroup">
+                            <label class="form-label fw-semibold text-dark">Reason for Priority Adjustment</label>
+                            {{ form.priority_change_reason }}
+                            <div class="form-text">Explain why the priority is being upgraded or downgraded (logged in public audit trail).</div>
+                        </div>
+
+                        <!-- Request Status -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">Administrative Status <span class="text-danger">*</span></label>
+                            {{ form.status }}
+                            <div class="form-text">Will automatically shift to "Assigned" once a technician is selected.</div>
+                        </div>
+
+                        <!-- Admin Remarks -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Instructions / Admin Remarks</label>
+                            {{ form.admin_remarks }}
+                            <div class="form-text">Notes visible to the resident and technician.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: PRIORITY-BASED STAFF ASSIGNMENT ASSISTANT (Section 8) -->
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-3 mb-4 h-100">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-people-fill text-primary me-2"></i>Staff Assignment Assistant</h5>
+                            <small class="text-muted">Target Category: <strong>{{ service_req.category.category_name }}</strong> &bull; Recommended staff sorted by match and availability</small>
+                        </div>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="alert alert-info py-2 px-3 small mb-3">
+                            <i class="bi bi-info-circle-fill me-1"></i>
+                            Select a technician below. Matching specialists with lower active workload appear at the top.
+                        </div>
+
+                        <!-- Staff Recommendations Table -->
+                        <div class="table-responsive mb-4">
+                            <table class="table table-hover align-middle border rounded-3 overflow-hidden">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 40px;"></th>
+                                        <th>Staff Name</th>
+                                        <th>Specialization</th>
+                                        <th>Active Workload</th>
+                                        <th>Availability</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for rec in recommendations %}
+                                    <tr class="{% if rec.is_match %}table-success bg-opacity-25{% endif %} cursor-pointer" onclick="selectStaffRadio('{{ rec.staff.id }}')">
+                                        <td>
+                                            <input type="radio" name="staff_select_radio" value="{{ rec.staff.id }}" id="staff_radio_{{ rec.staff.id }}" 
+                                                   {% if service_req.assigned_staff == rec.staff %}checked{% endif %}
+                                                   onchange="syncStaffDropdown(this.value)">
+                                        </td>
+                                        <td>
+                                            <label for="staff_radio_{{ rec.staff.id }}" class="mb-0 fw-bold text-dark cursor-pointer d-block">
+                                                {{ rec.staff.get_full_name|default:rec.staff.username }}
+                                                {% if rec.is_match %}
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle ms-1" style="font-size: 0.65rem;">
+                                                        <i class="bi bi-star-fill me-1"></i>Best Match
+                                                    </span>
+                                                {% endif %}
+                                            </label>
+                                            <span class="text-muted small">{{ rec.staff.phone|default:"No phone" }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis border">
+                                                {{ rec.specialization }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-primary px-2 py-1">
+                                                {{ rec.active_count }} active
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if rec.availability == 'Available' %}
+                                                <span class="badge bg-success">Available</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Busy ({{ rec.active_count }})</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center py-3 text-muted">No maintenance staff found in system.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Underlying Dropdown Field (Synced via JS) -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">Selected Staff Member</label>
+                            {{ form.assigned_staff }}
+                            <div class="form-text">Choose from the dropdown or click a row above. Leave unassigned to save for later dispatch.</div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                            <a href="{% url 'request_detail' service_req.request_id %}" class="btn btn-outline-secondary px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-5 py-2 fw-semibold shadow-sm">
+                                <i class="bi bi-check2-circle me-2"></i>Save & Assign
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+function syncStaffDropdown(staffId) {
+    const dropdown = document.getElementById('id_assigned_staff');
+    if (dropdown) {
+        dropdown.value = staffId;
+    }
+}
+
+function selectStaffRadio(staffId) {
+    const radio = document.getElementById('staff_radio_' + staffId);
+    if (radio) {
+        radio.checked = true;
+        syncStaffDropdown(staffId);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const dropdown = document.getElementById('id_assigned_staff');
+    if (dropdown) {
+        dropdown.addEventListener('change', function() {
+            const radio = document.getElementById('staff_radio_' + this.value);
+            if (radio) {
+                radio.checked = true;
+            } else {
+                document.querySelectorAll('input[name="staff_select_radio"]').forEach(r => r.checked = false);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

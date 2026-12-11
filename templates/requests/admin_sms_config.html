@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}SMS Gateway Settings & Live Tester - Smart Community{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">SMS Gateway Configuration & Live Phone Tester</h3>
+            <p class="text-muted mb-0">Configure your Fast2SMS API key to enable real cellular SMS delivery to Indian mobile numbers</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_sms_logs' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-card-list me-1"></i>View SMS Logs
+            </a>
+        </div>
+    </div>
+
+    <!-- Status Banner -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-4 {% if is_active %}bg-success-subtle border-start border-4 border-success{% else %}bg-warning-subtle border-start border-4 border-warning{% endif %}">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="fs-1 {% if is_active %}text-success{% else %}text-warning-emphasis{% endif %}">
+                    {% if is_active %}<i class="bi bi-broadcast-pin"></i>{% else %}<i class="bi bi-shield-exclamation"></i>{% endif %}
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-1 {% if is_active %}text-success-emphasis{% else %}text-warning-emphasis{% endif %}">
+                        {% if is_active %}Live Cellular SMS Gateway is ACTIVE{% else %}Currently in Simulation / Academic Demo Mode{% endif %}
+                    </h5>
+                    <p class="mb-0 text-muted small">
+                        {% if is_active %}
+                            Real SMS notifications are being dispatched to Indian mobile phones via Fast2SMS.
+                        {% else %}
+                            SMS notifications are recorded in the database, displayed in the Admin logs, and printed to the terminal, but <strong>no physical cellular SMS is sent</strong> until an API key is entered below.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <div>
+                <span class="badge {% if is_active %}bg-success{% else %}bg-warning text-dark{% endif %} px-3 py-2 fs-6">
+                    {% if is_active %}Fast2SMS Active: {{ masked_key }}{% else %}Simulation Mode{% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left: API Key Configuration Form -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100 bg-white">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-key-fill text-primary me-2"></i>Fast2SMS API Key (India)</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-info py-2 px-3 small mb-3">
+                        <i class="bi bi-info-circle-fill me-1"></i>
+                        Fast2SMS is 100% legal, free to sign up, and provides instant free developer testing credits in India without needing a credit card.
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Enter Fast2SMS Authorization Key</label>
+                            <input type="text" name="api_key" class="form-control font-monospace" placeholder="Paste your Fast2SMS API key here..." value="{{ current_key }}">
+                            <div class="form-text">
+                                Saved securely into your local <code>.env</code> file. Never committed to version control.
+                            </div>
+                        </div>
+                        <button type="submit" name="save_api_key" class="btn btn-primary fw-semibold px-4 shadow-sm">
+                            <i class="bi bi-save me-1"></i>Save Fast2SMS API Key
+                        </button>
+                    </form>
+
+                    <hr class="my-4">
+
+                    <h6 class="fw-bold text-dark mb-2"><i class="bi bi-question-circle me-1 text-secondary"></i>How to get your free key in 1 minute:</h6>
+                    <ol class="small text-muted ps-3 mb-0">
+                        <li class="mb-1">Go to <a href="https://www.fast2sms.com/" target="_blank" class="fw-semibold text-primary">https://www.fast2sms.com/</a> and click <strong>Sign Up</strong>.</li>
+                        <li class="mb-1">Enter your mobile number and verify via free OTP (no payment or credit card).</li>
+                        <li class="mb-1">Click on <strong>Dev API</strong> in the left sidebar menu.</li>
+                        <li class="mb-1">Copy the <strong>Authorization Key</strong> and paste it in the box above!</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Live SMS Tester -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100 bg-white">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-phone-vibrate text-success me-2"></i>Send Live Test SMS to Your Mobile</h5>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-muted small mb-3">
+                        Test live SMS delivery directly to your phone. If your Fast2SMS API key is saved, you will receive a real cellular text message on your device immediately.
+                    </p>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Recipient 10-Digit Mobile Number <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light fw-bold">+91</span>
+                                <input type="text" name="test_phone" class="form-control" placeholder="e.g., 9037323392" value="9037323392" required>
+                            </div>
+                            <div class="form-text">Must be a valid 10-digit Indian mobile number.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Test Message</label>
+                            <textarea name="test_msg" class="form-control" rows="3">Smart Community Alert: This is a live test SMS notification verifying cellular delivery to your mobile phone!</textarea>
+                        </div>
+
+                        <button type="submit" name="send_test_sms" class="btn btn-success fw-semibold px-4 py-2 shadow-sm">
+                            <i class="bi bi-send-fill me-1"></i>Send Live Test SMS to My Phone
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Maintenance Staff Dashboard - Smart Community{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header Banner -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3 bg-white p-4 rounded-3 border shadow-sm">
+        <div>
+            <span class="text-warning-emphasis fw-semibold small text-uppercase letter-spacing">Maintenance Staff Portal</span>
+            <h3 class="fw-bold text-dark mb-1">{{ user.get_full_name|default:user.username }}</h3>
+            <div class="d-flex align-items-center gap-2 text-muted small">
+                <span><i class="bi bi-tools text-primary me-1"></i>Specialization: <strong>{{ user.specialization|default:"General" }}</strong></span>
+                &bull;
+                <span><i class="bi bi-telephone text-muted me-1"></i>{{ user.phone|default:"-" }}</span>
+            </div>
+        </div>
+        <div>
+            <span class="badge rounded-pill px-3 py-2 fs-6 
+                {% if user.get_availability_status == 'Available' %}bg-success
+                {% elif user.get_availability_status == 'Moderate' %}bg-warning text-dark
+                {% else %}bg-danger{% endif %}">
+                <i class="bi bi-activity me-1"></i>Current Status: {{ user.get_availability_status }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl">
+            <div class="metric-card border-start border-4 border-primary">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold">Total Assigned</div>
+                        <h2 class="fw-bold mb-0 text-dark">{{ total_assigned }}</h2>
+                    </div>
+                    <div class="icon-box bg-primary-subtle text-primary">
+                        <i class="bi bi-briefcase-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="metric-card border-start border-4 border-danger">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold">Urgent Assigned</div>
+                        <h2 class="fw-bold mb-0 text-danger">{{ urgent_assigned }}</h2>
+                    </div>
+                    <div class="icon-box bg-danger-subtle text-danger">
+                        <i class="bi bi-exclamation-octagon-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="metric-card border-start border-4 border-warning">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold">High Priority</div>
+                        <h2 class="fw-bold mb-0 text-warning-emphasis">{{ high_assigned }}</h2>
+                    </div>
+                    <div class="icon-box bg-warning-subtle text-warning-emphasis">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="metric-card border-start border-4 border-info">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold">In Progress</div>
+                        <h2 class="fw-bold mb-0 text-dark">{{ in_progress_count }}</h2>
+                    </div>
+                    <div class="icon-box bg-info-subtle text-info-emphasis">
+                        <i class="bi bi-gear-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="metric-card border-start border-4 border-success">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold">Completed</div>
+                        <h2 class="fw-bold mb-0 text-success">{{ completed_count }}</h2>
+                    </div>
+                    <div class="icon-box bg-success-subtle text-success">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Assigned Tasks (Priority Sorted: Urgent -> High -> Medium -> Low) -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-list-task me-2 text-primary"></i>Active Assigned Requests</h5>
+                <span class="text-muted small">Automatically ordered by Priority: <strong>URGENT &rarr; HIGH &rarr; MEDIUM &rarr; LOW</strong> (Oldest first)</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Request ID</th>
+                        <th>Category</th>
+                        <th>Resident & Address</th>
+                        <th>Priority</th>
+                        <th>Date Assigned</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in active_requests %}
+                    <tr class="{% if req.admin_priority == 'URGENT' %}table-danger border-start border-4 border-danger{% elif req.admin_priority == 'HIGH' %}table-warning border-start border-4 border-warning{% endif %}">
+                        <td class="ps-4 fw-bold text-primary">{{ req.request_id }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ req.category.category_name }}</span></td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ req.resident.get_full_name|default:req.resident.username }}</div>
+                            <div class="text-muted small"><i class="bi bi-geo-alt me-1"></i>{{ req.resident.address|default:"No address" }} &bull; {{ req.resident.phone|default:"No phone" }}</div>
+                        </td>
+                        <td>
+                            <span class="badge {{ req.admin_priority_badge }} px-2 py-1">
+                                {{ req.get_admin_priority_display }}
+                            </span>
+                        </td>
+                        <td class="text-muted small">{{ req.created_at|date:"d M, h:i A" }}</td>
+                        <td>
+                            <span class="badge {{ req.status_badge }} px-2 py-1">
+                                {{ req.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="text-end pe-4">
+                            <a href="{% url 'request_detail' req.request_id %}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-pencil-square me-1"></i>Update Progress
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-check-all fs-1 text-success"></i>
+                            <h6 class="fw-bold mt-2">No Active Assigned Requests!</h6>
+                            <p class="small mb-0">You have addressed all assigned tasks. Good job!</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

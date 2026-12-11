@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+
+{% block title %}Resident Feedback Directory - Smart Community{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">Resident Service Feedback</h3>
+            <p class="text-muted mb-0">Monitor service ratings, resident satisfaction, and technician performance reviews</p>
+        </div>
+        <a href="{% url 'reports' %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-bar-chart-line me-1"></i>View Full Analytics
+        </a>
+    </div>
+
+    <!-- Satisfaction Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-warning">
+                <div class="text-muted small fw-bold text-uppercase">Average Community Rating</div>
+                <div class="d-flex align-items-baseline gap-2 mt-1">
+                    <h2 class="fw-bold text-dark mb-0">{{ avg_rating }}</h2>
+                    <span class="text-muted">/ 5.0</span>
+                </div>
+                <div class="text-warning fs-5 mt-1">
+                    {% if avg_rating >= 4.5 %}?????
+                    {% elif avg_rating >= 3.5 %}?????
+                    {% elif avg_rating >= 2.5 %}?????
+                    {% elif avg_rating >= 1.5 %}?????
+                    {% else %}?????{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-primary">
+                <div class="text-muted small fw-bold text-uppercase">Total Feedbacks Logged</div>
+                <h2 class="fw-bold text-dark mb-0 mt-1">{{ total_count }}</h2>
+                <div class="text-muted small mt-1">From verified residents</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+                <div class="text-muted small fw-bold text-uppercase mb-2">Rating Breakdown</div>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                        ????? 5 Star: <strong>{{ star_counts.5 }}</strong>
+                    </span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+                        ????? 4 Star: <strong>{{ star_counts.4 }}</strong>
+                    </span>
+                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">
+                        ????? 3 Star: <strong>{{ star_counts.3 }}</strong>
+                    </span>
+                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2">
+                        ????? 2 Star: <strong>{{ star_counts.2 }}</strong>
+                    </span>
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">
+                        ????? 1 Star: <strong>{{ star_counts.1 }}</strong>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters & Search Toolbar -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
+        <form method="get" class="row g-2 align-items-center">
+            <!-- Search -->
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search request, resident, comments..." value="{{ search }}">
+                </div>
+            </div>
+
+            <!-- Rating Filter -->
+            <div class="col-6 col-md-2">
+                <select name="rating" class="form-select">
+                    <option value="">All Star Ratings</option>
+                    <option value="5" {% if rating_filter == '5' %}selected{% endif %}>5 Stars (Excellent)</option>
+                    <option value="4" {% if rating_filter == '4' %}selected{% endif %}>4 Stars (Good)</option>
+                    <option value="3" {% if rating_filter == '3' %}selected{% endif %}>3 Stars (Average)</option>
+                    <option value="2" {% if rating_filter == '2' %}selected{% endif %}>2 Stars (Poor)</option>
+                    <option value="1" {% if rating_filter == '1' %}selected{% endif %}>1 Star (Very Poor)</option>
+                </select>
+            </div>
+
+            <!-- Staff Filter -->
+            <div class="col-6 col-md-2">
+                <select name="staff" class="form-select">
+                    <option value="">All Staff</option>
+                    {% for staff in staff_members %}
+                        <option value="{{ staff.id }}" {% if staff_filter == staff.id|stringformat:"i" %}selected{% endif %}>{{ staff.get_full_name|default:staff.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="col-6 col-md-2">
+                <select name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"i" %}selected{% endif %}>{{ cat.category_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary px-3">Filter</button>
+                <a href="{% url 'admin_feedback_list' %}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Feedback Table Card -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Request ID</th>
+                        <th>Resident</th>
+                        <th>Category</th>
+                        <th>Assigned Staff</th>
+                        <th>Rating</th>
+                        <th>Resident Comments</th>
+                        <th>Submitted On</th>
+                        <th class="text-end pe-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fb in page_obj %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary">{{ fb.request.request_id }}</td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ fb.resident.get_full_name|default:fb.resident.username }}</div>
+                            <div class="text-muted small">{{ fb.resident.address|default:"-" }}</div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ fb.request.category.category_name }}</span></td>
+                        <td>
+                            {% if fb.request.assigned_staff %}
+                                <div class="fw-semibold text-dark">{{ fb.request.assigned_staff.get_full_name|default:fb.request.assigned_staff.username }}</div>
+                                <div class="text-muted small">{{ fb.request.assigned_staff.specialization }}</div>
+                            {% else %}
+                                <span class="text-muted small">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="text-warning fw-bold">{{ fb.stars_display }}</div>
+                            <span class="badge {{ fb.rating_badge }}" style="font-size: 0.72rem;">{{ fb.get_rating_display }}</span>
+                        </td>
+                        <td>
+                            <div class="text-dark text-truncate" style="max-width: 260px;" title="{{ fb.comments }}">
+                                {{ fb.comments|default:"<span class='text-muted fst-italic'>No comments</span>"|safe }}
+                            </div>
+                        </td>
+                        <td class="text-muted small">{{ fb.created_at|date:"d M Y, h:i A" }}</td>
+                        <td class="text-end pe-4">
+                            <a href="{% url 'request_detail' fb.request.request_id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i>View Request
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="bi bi-chat-square-heart fs-1 text-secondary opacity-50"></i>
+                            <h6 class="fw-bold mt-2">No Resident Feedbacks Found</h6>
+                            <p class="small mb-0">Feedbacks submitted by residents after service completion will appear here.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="text-muted small">Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

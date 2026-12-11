@@ -1,0 +1,38 @@
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Django uploaded media
+media/
+
+# Database files
+*.sqlite3
+*.db
+
+# Collected static files
+staticfiles/
+
+# Logs
+*.log
+
+# VS Code and IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Project folder listing
+project_structure.txt

@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Submit Service Request - Smart Community{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="mb-4">
+        <h3 class="fw-bold text-dark mb-1">Submit Community Service Request</h3>
+        <p class="text-muted">Report maintenance issues, breakdowns, or service requirements to community management</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-9">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-white border-bottom p-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="p-2 bg-primary text-white rounded-3"><i class="bi bi-pencil-square fs-4"></i></span>
+                        <div>
+                            <h5 class="fw-bold mb-0 text-dark">Complaint & Service Details</h5>
+                            <small class="text-muted">Fields marked with <span class="text-danger">*</span> are mandatory</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <form method="post" enctype="multipart/form-data" novalidate>
+                        {% csrf_token %}
+
+                        <!-- Category -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">
+                                <i class="bi bi-tags-fill text-primary me-1"></i>Service Category <span class="text-danger">*</span>
+                            </label>
+                            {{ form.category }}
+                            {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors }}</div>{% endif %}
+                            <div class="form-text">Choose the department best suited for your complaint.</div>
+                        </div>
+
+                        <!-- Title -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">
+                                <i class="bi bi-card-heading text-primary me-1"></i>Complaint Title <span class="text-danger">*</span>
+                            </label>
+                            {{ form.title }}
+                            {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors }}</div>{% endif %}
+                            <div class="form-text">Brief, clear summary of the issue (e.g., "Major water pipe leakage under bathroom sink").</div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">
+                                <i class="bi bi-text-paragraph text-primary me-1"></i>Detailed Description <span class="text-danger">*</span>
+                            </label>
+                            {{ form.description }}
+                            {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors }}</div>{% endif %}
+                            <div class="form-text">Include specific details such as room, exact location, when it started, and any symptoms.</div>
+                        </div>
+
+                        <!-- PRIORITY SELECTION (Section 3 & 13) -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark d-block">
+                                <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Reported Priority <span class="text-danger">*</span>
+                            </label>
+                            <div class="text-muted small mb-3">
+                                Select the urgency level of this request. The community administrator will review and confirm this priority before dispatching technicians.
+                            </div>
+
+                            <div class="row g-3">
+                                <!-- Urgent Option -->
+                                <div class="col-md-6 col-lg-3">
+                                    <label class="priority-option-card d-block p-3 border rounded-3 position-relative" for="priority_urgent">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <input class="form-check-input mt-0" type="radio" name="reported_priority" id="priority_urgent" value="URGENT" {% if form.reported_priority.value == 'URGENT' %}checked{% endif %}>
+                                            <span class="badge bg-danger px-2 py-1 fw-bold">URGENT</span>
+                                        </div>
+                                        <div class="fw-bold text-danger small mb-1">Immediate Attention</div>
+                                        <div class="text-muted" style="font-size: 0.82rem;">Critical issue requiring immediate attention.</div>
+                                    </label>
+                                </div>
+
+                                <!-- High Option -->
+                                <div class="col-md-6 col-lg-3">
+                                    <label class="priority-option-card d-block p-3 border rounded-3 position-relative" for="priority_high">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <input class="form-check-input mt-0" type="radio" name="reported_priority" id="priority_high" value="HIGH" {% if form.reported_priority.value == 'HIGH' %}checked{% endif %}>
+                                            <span class="badge bg-warning text-dark px-2 py-1 fw-bold">HIGH</span>
+                                        </div>
+                                        <div class="fw-bold text-warning-emphasis small mb-1">Faster Attention</div>
+                                        <div class="text-muted" style="font-size: 0.82rem;">Important issue that requires faster attention.</div>
+                                    </label>
+                                </div>
+
+                                <!-- Medium Option -->
+                                <div class="col-md-6 col-lg-3">
+                                    <label class="priority-option-card d-block p-3 border rounded-3 position-relative" for="priority_medium">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <input class="form-check-input mt-0" type="radio" name="reported_priority" id="priority_medium" value="MEDIUM" {% if form.reported_priority.value == 'MEDIUM' or not form.reported_priority.value %}checked{% endif %}>
+                                            <span class="badge bg-info text-dark px-2 py-1 fw-bold">MEDIUM</span>
+                                        </div>
+                                        <div class="fw-bold text-info-emphasis small mb-1">Normal Queue</div>
+                                        <div class="text-muted" style="font-size: 0.82rem;">Normal maintenance issue handled within reasonable time.</div>
+                                    </label>
+                                </div>
+
+                                <!-- Low Option -->
+                                <div class="col-md-6 col-lg-3">
+                                    <label class="priority-option-card d-block p-3 border rounded-3 position-relative" for="priority_low">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <input class="form-check-input mt-0" type="radio" name="reported_priority" id="priority_low" value="LOW" {% if form.reported_priority.value == 'LOW' %}checked{% endif %}>
+                                            <span class="badge bg-secondary px-2 py-1 fw-bold">LOW</span>
+                                        </div>
+                                        <div class="fw-bold text-secondary small mb-1">Minor Issue</div>
+                                        <div class="text-muted" style="font-size: 0.82rem;">Minor issue that does not require immediate attention.</div>
+                                    </label>
+                                </div>
+                            </div>
+                            {% if form.reported_priority.errors %}<div class="text-danger small mt-2">{{ form.reported_priority.errors }}</div>{% endif %}
+                        </div>
+
+                        <!-- Supporting Image -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">
+                                <i class="bi bi-image text-primary me-1"></i>Supporting Image (Optional)
+                            </label>
+                            {{ form.image }}
+                            {% if form.image.errors %}<div class="text-danger small mt-1">{{ form.image.errors }}</div>{% endif %}
+                            <div class="form-text">Attach a photo of the defect (JPEG, PNG, WebP up to 5MB).</div>
+                            
+                            <div id="imagePreviewContainer" class="mt-3 d-none">
+                                <div class="p-2 border rounded-3 d-inline-block bg-light">
+                                    <img id="imagePreview" src="#" alt="Preview" class="img-thumbnail" style="max-height: 180px; object-fit: contain;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="{% url 'resident_dashboard' %}" class="btn btn-outline-secondary px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-5 py-2 fw-semibold fs-6 shadow-sm">
+                                <i class="bi bi-send-fill me-2"></i>Submit Service Request
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

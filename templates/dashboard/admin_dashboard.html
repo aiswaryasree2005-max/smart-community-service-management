@@ -1,0 +1,362 @@
+{% extends 'base.html' %}
+
+{% block title %}Administrator Dashboard - Smart Community{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">Administrator Control Center</h3>
+            <p class="text-muted mb-0">Priority-based community request monitoring, verification, and technical staff allocation</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'manage_categories' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-tags me-1"></i>Categories
+            </a>
+            <a href="{% url 'manage_staff' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-people me-1"></i>Staff
+            </a>
+            <a href="{% url 'reports' %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-bar-chart-line-fill me-1"></i>Analytics & Reports
+            </a>
+        </div>
+    </div>
+
+    <!-- PRIORITY OVERVIEW (Section 6 & 15 Highlight) -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 bg-white">
+        <div class="card-body p-3">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <h6 class="fw-bold text-uppercase text-muted mb-0" style="font-size:0.75rem; letter-spacing:0.05em;">
+                    <i class="bi bi-shield-exclamation text-danger me-1"></i>Priority Radar & Breakdown
+                </h6>
+                <span class="text-muted small">Action immediately: <strong>Urgent</strong> & <strong>High</strong></span>
+            </div>
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 bg-danger text-white shadow-sm d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-uppercase small fw-bold opacity-75">URGENT</div>
+                            <h2 class="fw-bolder mb-0">{{ urgent_count }}</h2>
+                            <span class="small opacity-75">Requires immediate action</span>
+                        </div>
+                        <i class="bi bi-lightning-fill fs-1 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 bg-warning text-dark shadow-sm d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-uppercase small fw-bold opacity-75">HIGH</div>
+                            <h2 class="fw-bolder mb-0">{{ high_count }}</h2>
+                            <span class="small opacity-75">Handle before normal queue</span>
+                        </div>
+                        <i class="bi bi-exclamation-triangle-fill fs-1 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 bg-info text-dark shadow-sm d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-uppercase small fw-bold opacity-75">MEDIUM</div>
+                            <h2 class="fw-bolder mb-0">{{ medium_count }}</h2>
+                            <span class="small opacity-75">Normal maintenance queue</span>
+                        </div>
+                        <i class="bi bi-info-circle-fill fs-1 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 bg-secondary text-white shadow-sm d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-uppercase small fw-bold opacity-75">LOW</div>
+                            <h2 class="fw-bolder mb-0">{{ low_count }}</h2>
+                            <span class="small opacity-75">When capacity allows</span>
+                        </div>
+                        <i class="bi bi-arrow-down-circle-fill fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Status Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="metric-card text-center p-3">
+                <div class="text-muted small fw-semibold">Total Requests</div>
+                <h3 class="fw-bold mb-0 text-dark">{{ total_requests }}</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="metric-card text-center p-3 border-secondary">
+                <div class="text-muted small fw-semibold">Submitted</div>
+                <h3 class="fw-bold mb-0 text-secondary">{{ submitted_count }}</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="metric-card text-center p-3 border-info">
+                <div class="text-muted small fw-semibold">Under Review</div>
+                <h3 class="fw-bold mb-0 text-info-emphasis">{{ under_review_count }}</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="metric-card text-center p-3 border-primary">
+                <div class="text-muted small fw-semibold">Assigned</div>
+                <h3 class="fw-bold mb-0 text-primary">{{ assigned_count }}</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="metric-card text-center p-3 border-warning">
+                <div class="text-muted small fw-semibold">In Progress</div>
+                <h3 class="fw-bold mb-0 text-warning-emphasis">{{ in_progress_count }}</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="metric-card text-center p-3 border-success">
+                <div class="text-muted small fw-semibold">Completed</div>
+                <h3 class="fw-bold mb-0 text-success">{{ completed_count }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- User & Entity Statistics -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white d-flex flex-row align-items-center gap-3">
+                <div class="p-3 bg-primary-subtle text-primary rounded-3 fs-3"><i class="bi bi-houses-fill"></i></div>
+                <div>
+                    <div class="text-muted small">Total Residents</div>
+                    <h4 class="fw-bold mb-0">{{ total_residents }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white d-flex flex-row align-items-center gap-3">
+                <div class="p-3 bg-warning-subtle text-warning-emphasis rounded-3 fs-3"><i class="bi bi-tools"></i></div>
+                <div>
+                    <div class="text-muted small">Maintenance Staff</div>
+                    <h4 class="fw-bold mb-0">{{ total_staff }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white d-flex flex-row align-items-center gap-3">
+                <div class="p-3 bg-success-subtle text-success rounded-3 fs-3"><i class="bi bi-tags-fill"></i></div>
+                <div>
+                    <div class="text-muted small">Active Service Categories</div>
+                    <h4 class="fw-bold mb-0">{{ total_categories }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESIDENT SATISFACTION & SMS STATUS (Section 37) -->
+    <div class="row g-3 mb-4">
+        <!-- Resident Satisfaction Card -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3 h-100 bg-white">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-star-fill text-warning me-2"></i>Resident Satisfaction & Ratings
+                    </h6>
+                    <a href="{% url 'admin_feedback_list' %}" class="btn btn-sm btn-outline-primary">
+                        View All Feedbacks ({{ total_feedback }})
+                    </a>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-sm-5 text-center border-end-sm">
+                            <div class="text-muted small fw-bold text-uppercase">Average Rating</div>
+                            <h1 class="fw-bolder text-dark display-5 mb-0">{{ avg_rating }}</h1>
+                            <div class="text-warning fs-4 mb-1">
+                                {% if avg_rating >= 4.5 %}?????
+                                {% elif avg_rating >= 3.5 %}?????
+                                {% elif avg_rating >= 2.5 %}?????
+                                {% elif avg_rating >= 1.5 %}?????
+                                {% else %}?????{% endif %}
+                            </div>
+                            <span class="text-muted small">{{ total_feedback }} resident review{{ total_feedback|pluralize }}</span>
+                        </div>
+                        <div class="col-sm-7 ps-sm-4 mt-3 mt-sm-0">
+                            <div class="small">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="fw-semibold text-warning">????? 5 Star</span>
+                                    <span class="fw-bold text-dark">{{ star_breakdown.5 }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="fw-semibold text-primary">????? 4 Star</span>
+                                    <span class="fw-bold text-dark">{{ star_breakdown.4 }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="fw-semibold text-info">????? 3 Star</span>
+                                    <span class="fw-bold text-dark">{{ star_breakdown.3 }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="fw-semibold text-secondary">????? 2 Star</span>
+                                    <span class="fw-bold text-dark">{{ star_breakdown.2 }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="fw-semibold text-danger">????? 1 Star</span>
+                                    <span class="fw-bold text-dark">{{ star_breakdown.1 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SMS Notification Status Card -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 h-100 bg-white">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-chat-dots-fill text-primary me-2"></i>SMS Notification Status
+                    </h6>
+                    <a href="{% url 'admin_sms_logs' %}" class="btn btn-sm btn-outline-secondary">
+                        View Logs
+                    </a>
+                </div>
+                <div class="card-body p-4 d-flex flex-column justify-content-center">
+                    <div class="d-flex justify-content-between align-items-center p-3 mb-2 rounded-3 bg-success-subtle border border-success-subtle">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-4"></i>
+                            <span class="fw-bold text-success-emphasis">SMS Sent Successfully</span>
+                        </div>
+                        <h4 class="fw-bold text-success mb-0">{{ sms_sent }}</h4>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-3 mb-2 rounded-3 bg-warning-subtle border border-warning-subtle">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-hourglass-split text-warning fs-4"></i>
+                            <span class="fw-bold text-warning-emphasis">SMS Pending Dispatch</span>
+                        </div>
+                        <h4 class="fw-bold text-warning-emphasis mb-0">{{ sms_pending }}</h4>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-danger-subtle border border-danger-subtle">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-exclamation-octagon-fill text-danger fs-4"></i>
+                            <span class="fw-bold text-danger">SMS Deliveries Failed</span>
+                        </div>
+                        <h4 class="fw-bold text-danger mb-0">{{ sms_failed }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRIORITY ACTION QUEUE (Urgent & High) -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-4 border-top border-4 border-danger">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-0 text-danger"><i class="bi bi-exclamation-diamond-fill me-2"></i>Urgent & High Priority Action Queue</h5>
+                <span class="text-muted small">Sorted by Priority (Urgent &rarr; High) and oldest submitted time first</span>
+            </div>
+            <a href="{% url 'request_list' %}?priority=URGENT" class="btn btn-sm btn-outline-danger">Filter Urgent Only</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Request ID</th>
+                        <th>Complaint</th>
+                        <th>Category</th>
+                        <th>Reported Priority</th>
+                        <th>Admin Priority</th>
+                        <th>Status</th>
+                        <th>Assigned Staff</th>
+                        <th class="text-end pe-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in priority_queue %}
+                    <tr class="{% if req.admin_priority == 'URGENT' %}table-danger{% else %}table-warning{% endif %}">
+                        <td class="ps-4 fw-bold text-dark">{{ req.request_id }}</td>
+                        <td>
+                            <div class="fw-bold text-dark text-truncate" style="max-width: 220px;">{{ req.title }}</div>
+                            <div class="text-muted small">{{ req.resident.get_full_name|default:req.resident.username }} &bull; {{ req.created_at|timesince }} ago</div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ req.category.category_name }}</span></td>
+                        <td><span class="badge {{ req.reported_priority_badge }}">{{ req.get_reported_priority_display }}</span></td>
+                        <td><span class="badge {{ req.admin_priority_badge }}">{{ req.get_admin_priority_display }}</span></td>
+                        <td><span class="badge {{ req.status_badge }}">{{ req.get_status_display }}</span></td>
+                        <td>
+                            {% if req.assigned_staff %}
+                                <span class="fw-semibold text-dark">{{ req.assigned_staff.get_full_name|default:req.assigned_staff.username }}</span>
+                                <div class="text-muted small">{{ req.assigned_staff.specialization }}</div>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary border">Unassigned</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <a href="{% url 'admin_review_request' req.request_id %}" class="btn btn-sm btn-danger shadow-sm">
+                                <i class="bi bi-shield-check me-1"></i>Review & Assign
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            <i class="bi bi-check2-circle fs-2 text-success"></i>
+                            <div class="fw-semibold mt-1">No urgent or high priority requests pending in queue!</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Overall Requests -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-clock-history me-2 text-primary"></i>All Recent Service Requests</h5>
+            <a href="{% url 'request_list' %}" class="btn btn-sm btn-outline-primary">View Full List</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Request ID</th>
+                        <th>Resident</th>
+                        <th>Category</th>
+                        <th>Complaint Title</th>
+                        <th>Admin Priority</th>
+                        <th>Status</th>
+                        <th>Staff</th>
+                        <th class="text-end pe-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in recent_requests %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary">{{ req.request_id }}</td>
+                        <td>
+                            <div class="fw-semibold text-dark">{{ req.resident.get_full_name|default:req.resident.username }}</div>
+                            <div class="text-muted small">{{ req.resident.address|default:"-" }}</div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ req.category.category_name }}</span></td>
+                        <td>
+                            <div class="text-truncate" style="max-width: 200px;">{{ req.title }}</div>
+                        </td>
+                        <td><span class="badge {{ req.admin_priority_badge }}">{{ req.get_admin_priority_display }}</span></td>
+                        <td><span class="badge {{ req.status_badge }}">{{ req.get_status_display }}</span></td>
+                        <td>
+                            {% if req.assigned_staff %}
+                                {{ req.assigned_staff.get_full_name|default:req.assigned_staff.username }}
+                            {% else %}
+                                <span class="text-muted small">Unassigned</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <a href="{% url 'request_detail' req.request_id %}" class="btn btn-sm btn-outline-secondary">Details</a>
+                            <a href="{% url 'admin_review_request' req.request_id %}" class="btn btn-sm btn-outline-primary">Review</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">No requests recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

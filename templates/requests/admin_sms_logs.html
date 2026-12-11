@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}SMS Notification Logs - Smart Community{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">SMS Notification Logs</h3>
+            <p class="text-muted mb-0">Audit history of automated SMS notifications dispatched to residents and staff</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_sms_config' %}" class="btn btn-primary btn-sm shadow-sm">
+                <i class="bi bi-gear-fill me-1"></i>SMS Gateway Settings & Live Tester
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-primary">
+                <div class="text-muted small fw-bold text-uppercase">Total Dispatched</div>
+                <h2 class="fw-bold text-dark mb-0 mt-1">{{ total_count }}</h2>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-success">
+                <div class="text-muted small fw-bold text-uppercase">Successfully Sent</div>
+                <h2 class="fw-bold text-success mb-0 mt-1">{{ sent_count }}</h2>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-warning">
+                <div class="text-muted small fw-bold text-uppercase">Pending Dispatch</div>
+                <h2 class="fw-bold text-warning-emphasis mb-0 mt-1">{{ pending_count }}</h2>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card p-3 border-start border-4 border-danger">
+                <div class="text-muted small fw-bold text-uppercase">Failed Deliveries</div>
+                <h2 class="fw-bold text-danger mb-0 mt-1">{{ failed_count }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Toolbar -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search request ID, staff, phone..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="SENT" {% if status_filter == 'SENT' %}selected{% endif %}>Sent Successfully</option>
+                    <option value="FAILED" {% if status_filter == 'FAILED' %}selected{% endif %}>Failed</option>
+                    <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>Pending</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="staff" class="form-select">
+                    <option value="">All Staff</option>
+                    {% for staff in staff_members %}
+                        <option value="{{ staff.id }}" {% if staff_filter == staff.id|stringformat:"i" %}selected{% endif %}>{{ staff.get_full_name|default:staff.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary px-3">Filter</button>
+                <a href="{% url 'admin_sms_logs' %}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- SMS Table Card -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Type</th>
+                        <th>Request ID</th>
+                        <th>Resident (Recipient)</th>
+                        <th>Technician</th>
+                        <th>Masked Phone</th>
+                        <th>Message Preview</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Sent At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in page_obj %}
+                    <tr>
+                        <td class="ps-4">
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis border">
+                                <i class="bi bi-chat-dots-fill me-1 text-primary"></i>{{ log.get_notification_type_display }}
+                            </span>
+                        </td>
+                        <td class="fw-bold">
+                            <a href="{% url 'request_detail' log.request.request_id %}" class="text-primary text-decoration-none">
+                                {{ log.request.request_id }}
+                            </a>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ log.recipient.get_full_name|default:log.recipient.username|default:"Resident" }}</div>
+                            <div class="text-muted small">{{ log.recipient.phone|default:"-" }}</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark">{{ log.staff.get_full_name|default:log.staff.username|default:"Maintenance Staff" }}</div>
+                            <div class="text-muted small">{{ log.staff.specialization|default:"" }}</div>
+                        </td>
+                        <td>
+                            <code>{{ log.masked_phone }}</code>
+                        </td>
+                        <td>
+                            <div class="text-truncate text-muted small" style="max-width: 280px;" title="{{ log.message }}">
+                                {{ log.message }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge {{ log.status_badge }} px-2 py-1">
+                                {{ log.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="text-end pe-4 text-muted small">
+                            {{ log.sent_at|default:log.created_at|date:"d M Y, h:i A" }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-phone fs-1 text-secondary opacity-50"></i>
+                            <h6 class="fw-bold mt-2">No SMS Notification Logs Found</h6>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="text-muted small">Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
