@@ -12,11 +12,11 @@ except ImportError:
 
 FAST2SMS_API_KEY = os.environ.get('FAST2SMS_API_KEY', '')
 
-SECRET_KEY = 'django-insecure-smart-community-service-platform-key-2026'
+SECRET_KEY = os.environ.get('SECRET_KEY')
 
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 
 INSTALLED_APPS = [
     'django.contrib.admin',
